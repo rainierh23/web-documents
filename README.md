@@ -63,12 +63,30 @@ Detiene automáticamente todos los servicios (MongoDB, Rustfs, Next.js).
 |----------|-------------|---------|
 | `MONGODB_URI` | Conexión a MongoDB | `mongodb://localhost:27017` |
 | `MONGODB_DB` | Nombre de la base de datos | `web_documents` |
+| `MONGODB_DATA_DIR` | Directorio para datos de MongoDB (persistencia) | `~/.mongodb/data` |
 | `AWS_USERNAME` | Usuario para Rustfs | `rustfsadmin` |
 | `AWS_PASSWORD` | Contraseña para Rustfs | `rustfsadmin` |
 | `AWS_REGION` | Región AWS (Rustfs) | `us-east-1` |
 | `AWS_URL` | Endpoint de Rustfs | `http://localhost:9001` |
 
 Ver [.env.example](./.env.example) para configuración completa.
+
+### Configuración de Persistencia MongoDB
+
+Los datos de MongoDB se guardan en un directorio **fuera del repositorio** para que sean persistentes entre sesiones:
+
+```bash
+# Por defecto: ~/.mongodb/data (en el home del usuario)
+# Para personalizar, edita el .env:
+MONGODB_DATA_DIR=/ruta/a/tus/datos
+
+# Ejemplos:
+MONGODB_DATA_DIR=~/.mongodb/data              # Default - home directory
+MONGODB_DATA_DIR=/var/lib/mongodb/data        # Producción
+MONGODB_DATA_DIR=/mnt/data/mongodb            # Unidad externa
+```
+
+**Ventaja:** Los datos persisten entre reinicios y limpiezas de `/tmp`.
 
 ---
 
@@ -130,6 +148,25 @@ docker ps | grep rustfs
 # Verificar logs de Rustfs
 docker logs rustfs
 ```
+
+### "Los datos desaparecieron después de reiniciar"
+
+**Causa:** MongoDB estaba usando almacenamiento temporal (`/tmp`).
+
+**Solución:** Asegurate de tener configurada la variable `MONGODB_DATA_DIR`:
+```bash
+# Verificar que .env existe y contiene:
+cat .env | grep MONGODB_DATA_DIR
+
+# Si no está, cópiala de .env.example
+cp .env.example .env
+
+# Y reinicia los servicios
+./stop-services.sh
+./start-services.sh
+```
+
+La variable por defecto es `~/.mongodb/data` que persiste entre sesiones.
 
 ---
 

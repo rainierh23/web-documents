@@ -16,8 +16,19 @@ fi
 
 # 1. MongoDB
 echo "1️⃣  Iniciando MongoDB..."
-mkdir -p /tmp/mongodb/data
-mongod --dbpath=/tmp/mongodb/data --logpath=/tmp/mongodb.log --fork > /dev/null 2>&1
+
+# Load environment variables from .env if exists
+if [ -f .env ]; then
+  export $(grep -v '^#' .env | xargs)
+fi
+
+# Use MONGODB_DATA_DIR environment variable or default to ~/.mongodb/data
+MONGODB_DATA_DIR=${MONGODB_DATA_DIR:-~/.mongodb/data}
+# Expand ~ to actual home directory
+MONGODB_DATA_DIR="${MONGODB_DATA_DIR/#\~/$HOME}"
+
+mkdir -p "$MONGODB_DATA_DIR"
+mongod --dbpath="$MONGODB_DATA_DIR" --logpath=/tmp/mongodb.log --fork > /dev/null 2>&1
 sleep 2
 
 # Verificar que MongoDB está corriendo
