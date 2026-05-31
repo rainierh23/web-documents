@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useGlobalContext } from '@/context/GlobalContext'
 
 export default function UploadForm() {
-  const { addDocument, state } = useGlobalContext()
+  const { addDocument, addTags, state } = useGlobalContext()
   const [file, setFile] = useState<File | null>(null)
   const [metadata, setMetadata] = useState<Array<{ key: string; value: string }>>([])
   const [tags, setTags] = useState<string>('')
@@ -70,6 +70,11 @@ export default function UploadForm() {
 
       const document = await response.json()
       addDocument(document)
+
+      // Actualizar tags si el documento tiene tags
+      if (document.tags && document.tags.length > 0) {
+        addTags(document.tags)
+      }
 
       setFile(null)
       setMetadata([])

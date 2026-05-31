@@ -22,6 +22,7 @@ type Action =
   | { type: 'UPDATE_DOCUMENT'; payload: Document }
   | { type: 'REMOVE_DOCUMENT'; payload: string }
   | { type: 'SET_TAGS'; payload: string[] }
+  | { type: 'ADD_TAGS'; payload: string[] }
   | { type: 'SET_FILTER'; payload: { tag?: string; search?: string } }
   | { type: 'SET_SORT'; payload: { by: 'date' | 'name'; order: 'asc' | 'desc' } }
 
@@ -52,6 +53,11 @@ function globalReducer(state: GlobalState, action: Action): GlobalState {
       }
     case 'SET_TAGS':
       return { ...state, tags: action.payload }
+    case 'ADD_TAGS': {
+      const newTags = new Set(state.tags)
+      action.payload.forEach((tag) => newTags.add(tag))
+      return { ...state, tags: Array.from(newTags).sort() }
+    }
     case 'SET_FILTER':
       return { ...state, filter: action.payload }
     case 'SET_SORT':
@@ -68,6 +74,7 @@ const GlobalContext = createContext<{
   updateDocument: (doc: Document) => void
   removeDocument: (id: string) => void
   setTags: (tags: string[]) => void
+  addTags: (tags: string[]) => void
   setFilter: (filter: { tag?: string; search?: string }) => void
   setSort: (sort: { by: 'date' | 'name'; order: 'asc' | 'desc' }) => void
 } | null>(null)
@@ -95,6 +102,10 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'SET_TAGS', payload: tags })
   }
 
+  const addTags = (tags: string[]) => {
+    dispatch({ type: 'ADD_TAGS', payload: tags })
+  }
+
   const setFilter = (filter: { tag?: string; search?: string }) => {
     dispatch({ type: 'SET_FILTER', payload: filter })
   }
@@ -105,7 +116,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
 
   return (
     <GlobalContext.Provider
-      value={{ state, setDocuments, addDocument, updateDocument, removeDocument, setTags, setFilter, setSort }}
+      value={{ state, setDocuments, addDocument, updateDocument, removeDocument, setTags, addTags, setFilter, setSort }}
     >
       {children}
     </GlobalContext.Provider>
