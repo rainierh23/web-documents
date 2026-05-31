@@ -1,0 +1,95 @@
+'use client'
+
+import { createContext, useContext, useReducer, ReactNode } from 'react'
+import { Document } from '@/lib/types'
+
+interface GlobalState {
+  documents: Document[]
+  tags: string[]
+  filter: {
+    tag?: string
+    search?: string
+  }
+}
+
+type Action =
+  | { type: 'SET_DOCUMENTS'; payload: Document[] }
+  | { type: 'ADD_DOCUMENT'; payload: Document }
+  | { type: 'REMOVE_DOCUMENT'; payload: string }
+  | { type: 'SET_TAGS'; payload: string[] }
+  | { type: 'SET_FILTER'; payload: { tag?: string; search?: string } }
+
+const initialState: GlobalState = {
+  documents: [],
+  tags: [],
+  filter: {},
+}
+
+function globalReducer(state: GlobalState, action: Action): GlobalState {
+  switch (action.type) {
+    case 'SET_DOCUMENTS':
+      return { ...state, documents: action.payload }
+    case 'ADD_DOCUMENT':
+      return { ...state, documents: [action.payload, ...state.documents] }
+    case 'REMOVE_DOCUMENT':
+      return {
+        ...state,
+        documents: state.documents.filter((doc) => doc._id !== action.payload),
+      }
+    case 'SET_TAGS':
+      return { ...state, tags: action.payload }
+    case 'SET_FILTER':
+      return { ...state, filter: action.payload }
+    default:
+      return state
+  }
+}
+
+const GlobalContext = createContext<{
+  state: GlobalState
+  setDocuments: (docs: Document[]) => void
+  addDocument: (doc: Document) => void
+  removeDocument: (id: string) => void
+  setTags: (tags: string[]) => void
+  setFilter: (filter: { tag?: string; search?: string }) => void
+} | null>(null)
+
+export function GlobalContextProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(globalReducer, initialState)
+
+  const setDocuments = (docs: Document[]) => {
+    dispatch({ type: 'SET_DOCUMENTS', payload: docs })
+  }
+
+  const addDocument = (doc: Document) => {
+    dispatch({ type: 'ADD_DOCUMENT', payload: doc })
+  }
+
+  const removeDocument = (id: string) => {
+    dispatch({ type: 'REMOVE_DOCUMENT', payload: id })
+  }
+
+  const setTags = (tags: string[]) => {
+    dispatch({ type: 'SET_TAGS', payload: tags })
+  }
+
+  const setFilter = (filter: { tag?: string; search?: string }) => {
+    dispatch({ type: 'SET_FILTER', payload: filter })
+  }
+
+  return (
+    <GlobalContext.Provider
+      value={{ state, setDocuments, addDocument, removeDocument, setTags, setFilter }}
+    >
+      {children}
+    </GlobalContext.Provider>
+  )
+}
+
+export function useGlobalContext() {
+  const context = useContext(GlobalContext)
+  if (!context) {
+    throw new Error('useGlobalContext must be used within GlobalContextProvider')
+  }
+  return context
+}
