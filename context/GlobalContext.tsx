@@ -75,6 +75,7 @@ const GlobalContext = createContext<{
   removeDocument: (id: string) => void
   setTags: (tags: string[]) => void
   addTags: (tags: string[]) => void
+  recalculateTags: () => void
   setFilter: (filter: { tag?: string; search?: string }) => void
   setSort: (sort: { by: 'date' | 'name'; order: 'asc' | 'desc' }) => void
 } | null>(null)
@@ -106,6 +107,15 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'ADD_TAGS', payload: tags })
   }
 
+  const recalculateTags = () => {
+    const tagsSet = new Set<string>()
+    state.documents.forEach((doc) => {
+      doc.tags.forEach((tag) => tagsSet.add(tag))
+    })
+    const tags = Array.from(tagsSet).sort()
+    dispatch({ type: 'SET_TAGS', payload: tags })
+  }
+
   const setFilter = (filter: { tag?: string; search?: string }) => {
     dispatch({ type: 'SET_FILTER', payload: filter })
   }
@@ -116,7 +126,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
 
   return (
     <GlobalContext.Provider
-      value={{ state, setDocuments, addDocument, updateDocument, removeDocument, setTags, addTags, setFilter, setSort }}
+      value={{ state, setDocuments, addDocument, updateDocument, removeDocument, setTags, addTags, recalculateTags, setFilter, setSort }}
     >
       {children}
     </GlobalContext.Provider>

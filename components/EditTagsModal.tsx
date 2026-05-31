@@ -11,7 +11,7 @@ interface EditTagsModalProps {
 }
 
 export default function EditTagsModal({ document, isOpen, onClose }: EditTagsModalProps) {
-  const { updateDocument } = useGlobalContext()
+  const { updateDocument, recalculateTags } = useGlobalContext()
   const [tags, setTags] = useState(document.tags.join(', '))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -39,6 +39,7 @@ export default function EditTagsModal({ document, isOpen, onClose }: EditTagsMod
 
       const updatedDoc = await response.json()
       updateDocument(updatedDoc)
+      recalculateTags()
       onClose()
     } catch (err: any) {
       setError(err.message)

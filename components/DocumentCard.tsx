@@ -28,7 +28,7 @@ function formatFileSize(bytes: number): string {
 }
 
 export default function DocumentCard({ document: doc }: { document: Document }) {
-  const { removeDocument } = useGlobalContext()
+  const { removeDocument, recalculateTags } = useGlobalContext()
   const [isEditTagsOpen, setIsEditTagsOpen] = useState(false)
   const [isRenameOpen, setIsRenameOpen] = useState(false)
   const { bg, text, icon } = getMimeTypeIcon(doc.mimeType)
@@ -64,6 +64,7 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
         })
         if (response.ok) {
           removeDocument(String(doc._id))
+          recalculateTags()
         }
       } catch (error) {
         console.error('Delete failed:', error)
