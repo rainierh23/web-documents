@@ -28,7 +28,7 @@ function formatFileSize(bytes: number): string {
 }
 
 export default function DocumentCard({ document: doc }: { document: Document }) {
-  const { removeDocument, recalculateTags } = useGlobalContext()
+  const { removeDocument, recalculateTags, state } = useGlobalContext()
   const [isEditTagsOpen, setIsEditTagsOpen] = useState(false)
   const [isRenameOpen, setIsRenameOpen] = useState(false)
   const { bg, text, icon } = getMimeTypeIcon(doc.mimeType)
@@ -64,7 +64,9 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
         })
         if (response.ok) {
           removeDocument(String(doc._id))
-          recalculateTags()
+          // Calcular tags con los documentos restantes (sin el eliminado)
+          const remainingDocs = state.documents.filter((d) => d._id !== String(doc._id))
+          recalculateTags(remainingDocs)
         }
       } catch (error) {
         console.error('Delete failed:', error)
