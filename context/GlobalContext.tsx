@@ -10,6 +10,10 @@ interface GlobalState {
     tag?: string
     search?: string
   }
+  sort: {
+    by: 'date' | 'name'
+    order: 'asc' | 'desc'
+  }
 }
 
 type Action =
@@ -18,11 +22,13 @@ type Action =
   | { type: 'REMOVE_DOCUMENT'; payload: string }
   | { type: 'SET_TAGS'; payload: string[] }
   | { type: 'SET_FILTER'; payload: { tag?: string; search?: string } }
+  | { type: 'SET_SORT'; payload: { by: 'date' | 'name'; order: 'asc' | 'desc' } }
 
 const initialState: GlobalState = {
   documents: [],
   tags: [],
   filter: {},
+  sort: { by: 'date', order: 'desc' },
 }
 
 function globalReducer(state: GlobalState, action: Action): GlobalState {
@@ -40,6 +46,8 @@ function globalReducer(state: GlobalState, action: Action): GlobalState {
       return { ...state, tags: action.payload }
     case 'SET_FILTER':
       return { ...state, filter: action.payload }
+    case 'SET_SORT':
+      return { ...state, sort: action.payload }
     default:
       return state
   }
@@ -52,6 +60,7 @@ const GlobalContext = createContext<{
   removeDocument: (id: string) => void
   setTags: (tags: string[]) => void
   setFilter: (filter: { tag?: string; search?: string }) => void
+  setSort: (sort: { by: 'date' | 'name'; order: 'asc' | 'desc' }) => void
 } | null>(null)
 
 export function GlobalContextProvider({ children }: { children: ReactNode }) {
@@ -77,9 +86,13 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'SET_FILTER', payload: filter })
   }
 
+  const setSort = (sort: { by: 'date' | 'name'; order: 'asc' | 'desc' }) => {
+    dispatch({ type: 'SET_SORT', payload: sort })
+  }
+
   return (
     <GlobalContext.Provider
-      value={{ state, setDocuments, addDocument, removeDocument, setTags, setFilter }}
+      value={{ state, setDocuments, addDocument, removeDocument, setTags, setFilter, setSort }}
     >
       {children}
     </GlobalContext.Provider>

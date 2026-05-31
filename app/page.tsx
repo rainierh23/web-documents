@@ -3,6 +3,7 @@ import { Document } from '@/lib/types'
 import UploadForm from '@/components/UploadForm'
 import DocumentList from '@/components/DocumentList'
 import TagFilter from '@/components/TagFilter'
+import SortControls from '@/components/SortControls'
 import { InitialDataLoader } from '@/components/InitialDataLoader'
 
 export const dynamic = 'force-dynamic'
@@ -49,8 +50,9 @@ export default async function Home() {
           <div className="max-w-7xl mx-auto px-8 py-12">
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
               <div className="lg:col-span-1">
-                <div className="sticky top-8">
+                <div className="sticky top-8 space-y-4">
                   <TagFilter />
+                  <SortControls />
                 </div>
               </div>
 
