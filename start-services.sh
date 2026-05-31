@@ -7,6 +7,13 @@ set -e
 echo "🚀 Iniciando servicios para IA Documents..."
 echo ""
 
+# Verificar que Docker está corriendo
+if ! command -v docker &> /dev/null; then
+  echo "❌ Docker no está disponible"
+  echo "Asegúrate de que Docker Desktop está corriendo"
+  exit 1
+fi
+
 # 1. MongoDB
 echo "1️⃣  Iniciando MongoDB..."
 mkdir -p /tmp/mongodb/data
@@ -21,24 +28,30 @@ else
   exit 1
 fi
 
-# 2. Storage Server
+# 2. Rustfs (Docker)
 echo ""
-echo "2️⃣  Iniciando Storage Server..."
-cd "$(dirname "$0")"
+echo "2️⃣  Iniciando Rustfs en Docker..."
 
-# Matar proceso anterior si existe
-pkill -f "node.*storage-server.js" 2>/dev/null || true
+# Detener contenedor anterior si existe
+docker stop rustfs 2>/dev/null || true
+docker rm rustfs 2>/dev/null || true
 sleep 1
 
-node storage-server.js > /tmp/storage-server.log 2>&1 &
-STORAGE_PID=$!
-sleep 2
+docker run -d --name rustfs \
+  -p 9001:9001 \
+  -e STORAGE_PATH=/data \
+  -e RUSTFS_ALLOW_INSECURE_DEFAULT_CREDENTIALS=true \
+  -v rustfs-data:/data \
+  --restart unless-stopped \
+  rustfs/rustfs:latest > /dev/null 2>&1
+
+sleep 3
 
 if curl -s -X HEAD http://localhost:9001/ia-documents > /dev/null 2>&1; then
-  echo "   ✓ Storage Server corriendo en http://localhost:9001"
+  echo "   ✓ Rustfs corriendo en http://localhost:9001 (Docker)"
 else
-  echo "   ✗ Error iniciando Storage Server"
-  kill $STORAGE_PID 2>/dev/null || true
+  echo "   ✗ Error iniciando Rustfs"
+  docker logs rustfs | head -10
   exit 1
 fi
 
@@ -46,9 +59,7 @@ fi
 echo ""
 echo "3️⃣  Iniciando Next.js Dev Server..."
 
-# Matar proceso anterior si existe
-pkill -f "next dev" 2>/dev/null || true
-sleep 1
+cd "$(dirname "$0")"
 
 npm run dev > /tmp/dev-server.log 2>&1 &
 DEV_PID=$!
@@ -72,12 +83,12 @@ echo ""
 echo "🌐 Accede a http://localhost:3000"
 echo ""
 echo "Servicios corriendo:"
-echo "  • MongoDB:        localhost:27017"
-echo "  • Storage Server: localhost:9001"
-echo "  • Next.js:        localhost:3000"
+echo "  • MongoDB: localhost:27017"
+echo "  • Rustfs:  localhost:9001 (Docker)"
+echo "  • Next.js: localhost:3000"
 echo ""
 echo "Para detener los servicios, ejecuta:"
 echo "  pkill mongod"
-echo "  pkill -f 'node.*storage-server.js'"
+echo "  docker stop rustfs"
 echo "  pkill -f 'next dev'"
 echo ""
