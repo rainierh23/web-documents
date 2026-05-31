@@ -485,16 +485,36 @@ const updatedDoc = await db.collection<Document>('documents').findOne({
    - `findOneAndUpdate()` + `returnDocument: 'after'` es temperamental
    - Patrón más robusto: operación + read separada
    - Mejor para error handling y debugging
+   - **Documentado en memoria:** [MongoDB Driver Patterns](/.claude/projects/-home-master-ia-master-projects-web-documents/memory/mongodb_driver_patterns.md)
 
 3. **GlobalContext patterns:**
    - El patrón de "spread existing filter + update one field" es poderoso
    - Evita bugs de estado parcial
+   - **Patrones guardados:** Preservar filtros combinados (tag + search)
    - Documentar este patrón en código para futuros desarrolladores
 
 4. **Search as a first-class citizen:**
    - El filtro `search` estaba en el estado pero no tenía UI
    - Otros campos en estado también podrían ser ignorados
    - Auditoría: revisar qué estado existe pero sin UI
+
+---
+
+## Patrones y Buenas Prácticas Documentadas
+
+### MongoDB Driver Patterns
+
+**findOneAndUpdate() Inconsistency Problem**
+- ❌ NO usar: `findOneAndUpdate()` con `returnDocument: 'after'` espera `.value` pero no siempre está presente
+- ✅ SÍ usar: Separar en `findOneAndUpdate()` + `findOne()` separado
+- **Dónde aplica:** `/app/api/documents/[id]/route.ts` PATCH handler (rename y edit tags)
+- **Beneficio:** Más predecible, mejor error handling, legible
+
+**GlobalContext Filter Pattern**
+- ❌ NO usar: `setFilter({ search: 'foo' })` pierde otros filtros
+- ✅ SÍ usar: `setFilter({ ...filter, search: 'foo' })` para preservar estado
+- **Dónde aplica:** `SearchInput.tsx` y `TagFilter.tsx` para combinar búsqueda + tags
+- **Beneficio:** Permite filtrados múltiples simultáneos sin conflictos
 
 ---
 
