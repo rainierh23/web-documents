@@ -4,6 +4,7 @@ import UploadForm from '@/components/UploadForm'
 import DocumentList from '@/components/DocumentList'
 import TagFilter from '@/components/TagFilter'
 import SortControls from '@/components/SortControls'
+import SearchInput from '@/components/SearchInput'
 import { InitialDataLoader } from '@/components/InitialDataLoader'
 
 export const dynamic = 'force-dynamic'
@@ -58,6 +59,7 @@ export default async function Home() {
 
               <div className="lg:col-span-3 space-y-8">
                 <UploadForm />
+                <SearchInput />
                 <div>
                   <h2 className="text-2xl font-bold text-gray-900 mb-6">Documents</h2>
                   <DocumentList />

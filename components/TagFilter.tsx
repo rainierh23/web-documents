@@ -15,7 +15,7 @@ export default function TagFilter() {
   }
 
   const handleClearFilter = () => {
-    setFilter({})
+    setFilter({ ...filter, tag: undefined })
   }
 
   return (

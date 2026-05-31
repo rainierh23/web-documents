@@ -42,13 +42,15 @@ export async function PATCH(
       updateData.originalName = body.originalName
     }
 
-    const result = await db.collection<Document>('documents').findOneAndUpdate(
+    await db.collection<Document>('documents').findOneAndUpdate(
       { _id: new ObjectId(id) },
-      { $set: updateData },
-      { returnDocument: 'after' }
+      { $set: updateData }
     )
 
-    const updatedDoc = (result as any)?.value
+    const updatedDoc = await db.collection<Document>('documents').findOne({
+      _id: new ObjectId(id),
+    })
+
     if (!updatedDoc) {
       return NextResponse.json({ error: 'Document not found' }, { status: 404 })
     }
