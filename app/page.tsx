@@ -12,13 +12,19 @@ async function loadInitialData() {
     const db = await getDb()
     const documents = await db.collection<Document>('documents').find({}).toArray()
 
+    // Convertir ObjectId a string para serialización
+    const serializedDocuments = documents.map((doc) => ({
+      ...doc,
+      _id: String(doc._id),
+    }))
+
     const tagsSet = new Set<string>()
     documents.forEach((doc) => {
       doc.tags.forEach((tag) => tagsSet.add(tag))
     })
     const tags = Array.from(tagsSet).sort()
 
-    return { documents, tags }
+    return { documents: serializedDocuments, tags }
   } catch (error) {
     console.error('Failed to load documents:', error)
     return { documents: [], tags: [] }
