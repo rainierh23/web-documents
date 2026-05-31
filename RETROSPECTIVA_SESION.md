@@ -6,7 +6,329 @@
 
 ---
 
-## Resumen Ejecutivo
+## Descripción General de la Aplicación
+
+### 🎯 Propósito
+**Web Documents** es una aplicación de gestión de documentos sin autenticación que permite:
+- Subir archivos (PDF, video, audio, etc.) a almacenamiento distribuido
+- Organizar mediante metadata clave/valor y tags
+- Buscar, filtrar, ordenar y gestionar documentos
+- Descargar y eliminar documentos
+
+Caso de uso: Repositorio de archivos organizados en equipo sin login (LAN interna).
+
+### 📦 Stack Tecnológico
+
+| Capa | Tecnología | Versión |
+|------|------------|---------|
+| **Frontend** | Next.js | 16.2.6 |
+| **UI Framework** | React | 19.2.4 |
+| **Styling** | Tailwind CSS | v4 |
+| **Language** | TypeScript | 5.x |
+| **Backend Runtime** | Node.js | (via Next.js) |
+| **Database** | MongoDB | Local |
+| **Object Storage** | Rustfs (S3-compatible) | Docker |
+| **Email Service** | Mailhog | Docker |
+
+---
+
+## Arquitectura por Capas
+
+### 1. **Presentation Layer (Frontend)**
+**Ubicación:** `/app`, `/components`
+
+**Componentes principales:**
+- `app/page.tsx` — Server Component raíz, carga datos iniciales
+- `app/layout.tsx` — Layout raíz con GlobalContextProvider
+- `UploadForm.tsx` — Form para subir archivos + metadata
+- `DocumentCard.tsx` — Card individual de documento
+- `DocumentList.tsx` — Grid de documentos con filtrado y ordenación
+- `SearchInput.tsx` — Input de búsqueda por nombre
+- `TagFilter.tsx` — Sidebar con filtros por tag
+- `SortControls.tsx` — Controles de ordenación (date/name, asc/desc)
+- `EditTagsModal.tsx` — Modal para editar tags
+- `RenameModal.tsx` — Modal para renombrar archivos
+- `InitialDataLoader.tsx` — Componente invisible que inicializa estado global
+
+**Patrón:** Mezcla de Server Components (fetch data) y Client Components (interactividad)
+
+---
+
+### 2. **State Management Layer**
+**Ubicación:** `/context/GlobalContext.tsx`
+
+**Estado global:** (usando `useReducer`)
+```typescript
+{
+  documents: Document[]
+  tags: string[]
+  filter: {
+    tag?: string        // filtro por tag activo
+    search?: string     // búsqueda por nombre
+  }
+  sort: {
+    by: 'date' | 'name'
+    order: 'asc' | 'desc'
+  }
+}
+```
+
+**Acciones:**
+- `SET_DOCUMENTS`, `ADD_DOCUMENT`, `UPDATE_DOCUMENT`, `REMOVE_DOCUMENT`
+- `SET_TAGS`
+- `SET_FILTER`, `SET_SORT`
+
+**Beneficio:** Evita prop drilling, mantiene estado sincronizado entre múltiples componentes
+
+---
+
+### 3. **API Layer (Backend Routes)**
+**Ubicación:** `/app/api`
+
+**Endpoints:**
+| Método | Ruta | Función |
+|--------|------|---------|
+| `GET` | `/api/documents` | Listar todos documentos |
+| `POST` | `/api/documents` | Crear nuevo documento (upload) |
+| `GET` | `/api/documents/[id]` | Obtener documento por ID |
+| `PATCH` | `/api/documents/[id]` | Actualizar tags/nombre |
+| `DELETE` | `/api/documents/[id]` | Eliminar documento |
+| `GET` | `/api/documents/[id]/download` | Descargar archivo |
+| `GET` | `/api/tags` | Obtener lista única de tags |
+
+**Patrón:** Next.js App Router con dynamic routes
+
+---
+
+### 4. **Data Access Layer**
+**Ubicación:** `/lib`
+
+**Módulos:**
+- `db.ts` — Singleton MongoDB connection
+  - Reutiliza conexión entre hot-reloads
+  - `connectToDatabase()` — establece conexión
+  - `getDb()` — retorna instancia BD
+
+- `storage.ts` — S3 Client para Rustfs
+  - Inicializa S3Client con credenciales
+  - `ensureBucket()` — crea bucket si no existe
+  - `uploadFile(key, body, contentType)` — sube a Rustfs
+  - `deleteFile(key)` — elimina de Rustfs
+  - `getDownloadUrl(key)` — genera URL firmada
+
+- `types.ts` — Interfaces TypeScript
+  - `Document` — estructura almacenada en MongoDB
+  - `CreateDocumentInput` — payload para crear
+  - `MetadataEntry` — entrada clave/valor
+
+- `mail.ts` — Nodemailer transporter (configurado, no usado)
+
+---
+
+## Estructura de Carpetas
+
+```
+web-documents/
+├── app/
+│   ├── api/
+│   │   ├── documents/
+│   │   │   ├── route.ts          # GET (listar), POST (crear)
+│   │   │   └── [id]/
+│   │   │       ├── route.ts      # GET, PATCH, DELETE
+│   │   │       └── download/
+│   │   │           └── route.ts  # GET (download)
+│   │   └── tags/
+│   │       └── route.ts          # GET (tags únicos)
+│   ├── globals.css               # Tailwind + variables CSS
+│   ├── layout.tsx                # Root layout con GlobalContextProvider
+│   └── page.tsx                  # Home page (Server Component)
+│
+├── components/                   # Todos Client Components excepto InitialDataLoader
+│   ├── DocumentCard.tsx
+│   ├── DocumentList.tsx
+│   ├── EditTagsModal.tsx
+│   ├── InitialDataLoader.tsx
+│   ├── RenameModal.tsx
+│   ├── SearchInput.tsx
+│   ├── SortControls.tsx
+│   ├── TagFilter.tsx
+│   └── UploadForm.tsx
+│
+├── context/
+│   └── GlobalContext.tsx         # State management con useReducer
+│
+├── lib/
+│   ├── db.ts                     # MongoDB singleton
+│   ├── mail.ts                   # Nodemailer config
+│   ├── storage.ts                # S3/Rustfs client
+│   └── types.ts                  # TypeScript interfaces
+│
+├── .env.local                    # Configuración (no tracked)
+├── next.config.ts               # Next.js config
+├── proxy.ts                      # Proxy config (empty, required by Next.js 16)
+├── package.json
+└── tsconfig.json
+```
+
+---
+
+## Base de Datos - MongoDB
+
+**Nombre:** `web_documents`  
+**Colección:** `documents`
+
+**Esquema de Documento:**
+```typescript
+{
+  _id: ObjectId
+  originalName: string          // nombre original del archivo
+  mimeType: string             // ej: "application/pdf"
+  size: number                 // bytes
+  s3Key: string                // clave en Rustfs
+  bucket: string               // "ia-documents"
+  uploadedAt: Date
+  tags: string[]               // ["tag1", "tag2"]
+  metadata: Record<string, string>  // {"author": "John", "version": "1.0"}
+}
+```
+
+**Índices:** ObjectId por defecto (PK)
+
+**Flujo de datos:**
+1. Cliente sube archivo → POST `/api/documents` con FormData
+2. Backend sube a Rustfs, obtiene s3Key
+3. Inserta documento en MongoDB
+4. Retorna documento creado al cliente
+5. GlobalContext actualiza estado
+
+---
+
+## Storage - Rustfs (S3-compatible)
+
+**Servicio:** Docker container corriendo en `http://localhost:9001`  
+**Bucket:** `ia-documents`  
+**Credenciales:** 
+- Username: `rustfsadmin`
+- Password: `rustfsadmin`
+
+**Operaciones:**
+- `PutObject` — subir archivo
+- `DeleteObject` — eliminar archivo
+- `GetObject` — descargar/acceder archivo
+
+**S3 Client:** AWS SDK v3 (@aws-sdk/client-s3)
+
+---
+
+## Flujos Principales
+
+### 📤 Upload de Documento
+```
+UploadForm (Client)
+  → Captura archivo + metadata + tags
+  → Envia FormData a POST /api/documents
+    → Backend: sube a Rustfs
+    → Backend: inserta en MongoDB
+    → Backend: retorna Document
+  → Client: addDocument() en GlobalContext
+  → DocumentList se actualiza
+```
+
+### 🔍 Búsqueda y Filtrado
+```
+SearchInput/TagFilter (Client)
+  → Actualiza GlobalContext.filter
+  → DocumentList escucha cambios
+  → Filtra documentos por tag && search
+  → Ordena por sort.by + sort.order
+  → Re-renderiza DocumentCard
+```
+
+### ✏️ Editar Tags
+```
+DocumentCard (Client)
+  → Abre EditTagsModal
+  → Usuario modifica tags
+  → PATCH /api/documents/[id] con {tags: array}
+    → Backend: findOneAndUpdate + findOne
+    → Retorna documento actualizado
+  → updateDocument() en GlobalContext
+  → UI refleja cambios inmediatamente
+```
+
+### 🗑️ Eliminar Documento
+```
+DocumentCard (Client)
+  → Solicita confirmación
+  → DELETE /api/documents/[id]
+    → Backend: deleteFile() de Rustfs
+    → Backend: deleteOne() de MongoDB
+  → removeDocument() en GlobalContext
+  → UI actualiza
+```
+
+---
+
+## Decisiones Arquitectónicas
+
+| Decisión | Razón |
+|----------|-------|
+| **Server Components + Client Components** | SSR para data initial, CSR para interactividad |
+| **GlobalContext en lugar de Redux** | Simplicidad, el estado es flat y pequeño |
+| **MongoDB singleton** | Reutilizar conexión entre hot-reloads en dev |
+| **Tailwind v4** | Moderno, sin necesidad de CSS-in-JS |
+| **TypeScript estricto (no `any`)** | Type safety, mejor developer experience |
+| **API routes vs direct BD access** | Client Components necesitan llamadas HTTP |
+| **S3 compatible en lugar de almacenamiento local** | Escalabilidad, fácil backup/replicación |
+| **Sin autenticación** | Caso de uso de LAN interna confiada |
+
+---
+
+## Funcionalidades Implementadas
+
+✅ **Core:**
+- [x] Upload de archivos (cualquier tipo MIME)
+- [x] Almacenamiento en Rustfs con integridad de archivos
+- [x] Metadata flexible (clave/valor)
+- [x] Tags para organización
+- [x] Download de archivos
+
+✅ **UX:**
+- [x] Búsqueda por nombre
+- [x] Filtrado por tag
+- [x] Ordenación (date/name, asc/desc)
+- [x] Edición de tags en documentos existentes
+- [x] Renombrado de documentos
+- [x] Visualización de tamaño y fecha
+
+✅ **Técnico:**
+- [x] TypeScript full stack
+- [x] Type-safe API routes
+- [x] Global state management
+- [x] Error handling
+- [x] Responsive design (Tailwind)
+
+---
+
+## Consideraciones de Producción
+
+**Actualmente:** ✅ Listo para producción en LAN interna
+
+**Para escala pública:**
+- Agregar autenticación (OAuth2, JWT)
+- Rate limiting en APIs
+- Validación de MIME types
+- Virus scanning en uploads
+- Logging y monitoring (Sentry)
+- Backup strategy
+- Database replication
+- CDN para downloads
+
+---
+
+---
+
+## Resumen Ejecutivo de Esta Sesión
 
 Sesión productiva enfocada en **mantenimiento y nuevas features** de la aplicación de gestión de documentos. Se identificó y corrigió un bug crítico en el endpoint PATCH (Rename/Edit Tags) y se implementó una nueva funcionalidad de búsqueda. La aplicación completa está ahora en estado de producción funcional.
 
