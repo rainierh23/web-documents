@@ -1,20 +1,34 @@
 # IA Documents — Setup & Running
 
-## Prerequisites
+## Quick Start (Recomendado)
 
-Estos servicios deben estar ejecutándose antes de usar la aplicación:
+```bash
+# Ejecuta este script que inicia todos los servicios automáticamente
+./start-services.sh
+```
+
+Luego accede a http://localhost:3000
+
+## Manual Setup
+
+Si prefieres iniciar los servicios manualmente:
 
 ### 1. MongoDB
 
 ```bash
 # Asegúrate de que MongoDB está corriendo en localhost:27017
-mongod --dbpath=/your/data/path
+mkdir -p /tmp/mongodb/data
+mongod --dbpath=/tmp/mongodb/data
 ```
 
-### 2. Rustfs (S3-compatible storage)
+### 2. Storage Server (para desarrollo local)
 
 ```bash
-# Ejecutar en Docker
+# La aplicación incluye un servidor de almacenamiento local
+# que simula S3 (compatible con Rustfs)
+node storage-server.js
+
+# O para producción, usa Rustfs en Docker:
 docker run -d --name rustfs \
   -p 9001:9001 \
   -e STORAGE_PATH=/data \
@@ -22,7 +36,7 @@ docker run -d --name rustfs \
   rustfs/rustfs:latest
 ```
 
-### 3. Mailhog (Email testing)
+### 3. Mailhog (Email testing - opcional)
 
 ```bash
 # Ejecutar en Docker
@@ -51,9 +65,20 @@ Si necesitas cambiar algún valor, edita `.env.local`.
 
 ## Running the Application
 
-### Development
+### Development (con servicios)
 
 ```bash
+# Opción 1: Usar el script automático (recomendado)
+./start-services.sh
+
+# Opción 2: Iniciar manualmente
+# Terminal 1: MongoDB
+mongod --dbpath=/tmp/mongodb/data
+
+# Terminal 2: Storage Server
+node storage-server.js
+
+# Terminal 3: Next.js
 npm run dev
 ```
 
@@ -65,6 +90,8 @@ Accede a http://localhost:3000
 npm run build
 npm start
 ```
+
+**Nota:** Para producción, reemplaza `storage-server.js` con Rustfs en Docker o S3 real.
 
 ## Features
 
@@ -104,6 +131,8 @@ npm start
 │   ├── storage.ts       # S3/Rustfs client
 │   ├── mail.ts          # Mailhog transporter
 │   └── types.ts         # TypeScript interfaces
+├── start-services.sh     # Script para iniciar todos los servicios
+├── storage-server.js     # Storage server local (desarrollo)
 ├── proxy.ts             # Next.js 16 proxy (reemplaza middleware)
 └── AGENTS.md            # Reglas y arquitectura del proyecto
 ```
@@ -165,11 +194,33 @@ npm run dev -- -p 3001
 - GlobalContext optimizado con `useReducer` en lugar de múltiples states
 - Página es dinámica (`force-dynamic`) para mejor manejo de errores
 
+## Storage Server (Desarrollo)
+
+Para desarrollo local, la aplicación incluye un servidor de almacenamiento simple (`storage-server.js`) que simula S3:
+
+- **Puerto:** 9001
+- **Ruta de archivos:** `/tmp/storage/ia-documents/`
+- **Implementa:** HeadBucket, PutObject, GetObject, DeleteObject (compatible S3)
+
+### Características del Storage Server:
+- ✅ Compatible con AWS SDK S3
+- ✅ Crea automáticamente el bucket `ia-documents`
+- ✅ Almacena archivos en el filesystem
+- ✅ CORS habilitado para desarrollo
+- ✅ Manejo de errores y logging
+
+### Para Producción:
+Reemplaza `storage-server.js` con:
+- **Rustfs en Docker:** (incluido en AGENTS.md)
+- **AWS S3 real:** (cambia AWS_URL en .env.local)
+- **MinIO:** (S3-compatible)
+
 ## Next Steps
 
-1. Inicia los servicios (MongoDB, Rustfs, Mailhog)
-2. Ejecuta `npm run dev`
-3. Abre http://localhost:3000
-4. Sube un archivo de prueba
-5. Verifica que aparece en la lista y en Rustfs
+1. Ejecuta `./start-services.sh` (inicia todos los servicios)
+2. Abre http://localhost:3000
+3. Sube un archivo de prueba con metadatos y tags
+4. Verifica que aparece en la lista
+5. Descarga o elimina el documento
 6. Prueba filtrado por tags
+7. Verifica que los archivos se guardaron en `/tmp/storage/ia-documents/`
