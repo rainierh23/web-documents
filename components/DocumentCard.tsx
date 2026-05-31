@@ -38,7 +38,8 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
     try {
       const response = await fetch(`/api/documents/${doc._id}/download`)
       if (!response.ok) {
-        throw new Error('Download failed')
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(`Download failed: ${response.status} ${response.statusText} - ${errorData.error || ''}`)
       }
       const blob = await response.blob()
       const url = window.URL.createObjectURL(blob)
@@ -51,6 +52,7 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
       a.remove()
     } catch (error) {
       console.error('Download failed:', error)
+      alert(`Download failed: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 

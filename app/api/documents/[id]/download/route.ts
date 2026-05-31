@@ -49,12 +49,19 @@ export async function GET(
       return NextResponse.json({ error: 'Failed to read file' }, { status: 500 })
     }
 
+    // Codificar filename para RFC 2231 (soporta caracteres especiales)
+    const encodedFilename = encodeURIComponent(document.originalName)
+    // Fallback ASCII-safe para navegadores antiguos
+    const safeFilename = document.originalName
+      .replace(/[^\x20-\x7E]/g, '_') // Reemplazar caracteres no-ASCII con underscore
+      .replace(/"/g, '') // Remover comillas
+
     // Retornar archivo con headers de descarga
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         'Content-Type': document.mimeType,
-        'Content-Disposition': `attachment; filename="${document.originalName}"`,
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodedFilename}; filename="${safeFilename}"`,
         'Content-Length': buffer.length.toString(),
       },
     })
