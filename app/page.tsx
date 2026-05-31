@@ -5,6 +5,8 @@ import DocumentList from '@/components/DocumentList'
 import TagFilter from '@/components/TagFilter'
 import { InitialDataLoader } from '@/components/InitialDataLoader'
 
+export const dynamic = 'force-dynamic'
+
 async function loadInitialData() {
   try {
     const db = await getDb()
