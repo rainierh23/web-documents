@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Document } from '@/lib/types'
 import { useGlobalContext } from '@/context/GlobalContext'
 import EditTagsModal from './EditTagsModal'
+import RenameModal from './RenameModal'
 
 function getMimeTypeIcon(mimeType: string): { bg: string; text: string; icon: string } {
   if (mimeType === 'application/pdf') {
@@ -29,6 +30,7 @@ function formatFileSize(bytes: number): string {
 export default function DocumentCard({ document: doc }: { document: Document }) {
   const { removeDocument } = useGlobalContext()
   const [isEditTagsOpen, setIsEditTagsOpen] = useState(false)
+  const [isRenameOpen, setIsRenameOpen] = useState(false)
   const { bg, text, icon } = getMimeTypeIcon(doc.mimeType)
   const uploadDate = new Date(doc.uploadedAt).toLocaleDateString()
 
@@ -108,6 +110,12 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
             Download
           </button>
           <button
+            onClick={() => setIsRenameOpen(true)}
+            className="px-3 py-1 bg-green-100 text-green-600 rounded text-sm font-medium hover:bg-green-200 transition-colors"
+          >
+            Rename
+          </button>
+          <button
             onClick={() => setIsEditTagsOpen(true)}
             className="px-3 py-1 bg-purple-100 text-purple-600 rounded text-sm font-medium hover:bg-purple-200 transition-colors"
           >
@@ -123,6 +131,7 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
       </div>
 
       <EditTagsModal document={doc} isOpen={isEditTagsOpen} onClose={() => setIsEditTagsOpen(false)} />
+      <RenameModal document={doc} isOpen={isRenameOpen} onClose={() => setIsRenameOpen(false)} />
     </div>
   )
 }
