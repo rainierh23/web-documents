@@ -19,6 +19,7 @@ interface GlobalState {
 type Action =
   | { type: 'SET_DOCUMENTS'; payload: Document[] }
   | { type: 'ADD_DOCUMENT'; payload: Document }
+  | { type: 'UPDATE_DOCUMENT'; payload: Document }
   | { type: 'REMOVE_DOCUMENT'; payload: string }
   | { type: 'SET_TAGS'; payload: string[] }
   | { type: 'SET_FILTER'; payload: { tag?: string; search?: string } }
@@ -37,6 +38,13 @@ function globalReducer(state: GlobalState, action: Action): GlobalState {
       return { ...state, documents: action.payload }
     case 'ADD_DOCUMENT':
       return { ...state, documents: [action.payload, ...state.documents] }
+    case 'UPDATE_DOCUMENT':
+      return {
+        ...state,
+        documents: state.documents.map((doc) =>
+          doc._id === action.payload._id ? action.payload : doc
+        ),
+      }
     case 'REMOVE_DOCUMENT':
       return {
         ...state,
@@ -57,6 +65,7 @@ const GlobalContext = createContext<{
   state: GlobalState
   setDocuments: (docs: Document[]) => void
   addDocument: (doc: Document) => void
+  updateDocument: (doc: Document) => void
   removeDocument: (id: string) => void
   setTags: (tags: string[]) => void
   setFilter: (filter: { tag?: string; search?: string }) => void
@@ -72,6 +81,10 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
 
   const addDocument = (doc: Document) => {
     dispatch({ type: 'ADD_DOCUMENT', payload: doc })
+  }
+
+  const updateDocument = (doc: Document) => {
+    dispatch({ type: 'UPDATE_DOCUMENT', payload: doc })
   }
 
   const removeDocument = (id: string) => {
@@ -92,7 +105,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
 
   return (
     <GlobalContext.Provider
-      value={{ state, setDocuments, addDocument, removeDocument, setTags, setFilter, setSort }}
+      value={{ state, setDocuments, addDocument, updateDocument, removeDocument, setTags, setFilter, setSort }}
     >
       {children}
     </GlobalContext.Provider>

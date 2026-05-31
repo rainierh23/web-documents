@@ -25,6 +25,40 @@ export async function GET(
   }
 }
 
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+    const body = await request.json()
+    const db = await getDb()
+
+    const updateData: any = {}
+    if (body.tags !== undefined) {
+      updateData.tags = body.tags
+    }
+    if (body.originalName !== undefined) {
+      updateData.originalName = body.originalName
+    }
+
+    const result = await db.collection<Document>('documents').findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $set: updateData },
+      { returnDocument: 'after' }
+    )
+
+    const updatedDoc = (result as any)?.value
+    if (!updatedDoc) {
+      return NextResponse.json({ error: 'Document not found' }, { status: 404 })
+    }
+
+    return NextResponse.json(updatedDoc)
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+}
+
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }

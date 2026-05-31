@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { Document } from '@/lib/types'
 import { useGlobalContext } from '@/context/GlobalContext'
+import EditTagsModal from './EditTagsModal'
 
 function getMimeTypeIcon(mimeType: string): { bg: string; text: string; icon: string } {
   if (mimeType === 'application/pdf') {
@@ -26,6 +28,7 @@ function formatFileSize(bytes: number): string {
 
 export default function DocumentCard({ document: doc }: { document: Document }) {
   const { removeDocument } = useGlobalContext()
+  const [isEditTagsOpen, setIsEditTagsOpen] = useState(false)
   const { bg, text, icon } = getMimeTypeIcon(doc.mimeType)
   const uploadDate = new Date(doc.uploadedAt).toLocaleDateString()
 
@@ -105,6 +108,12 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
             Download
           </button>
           <button
+            onClick={() => setIsEditTagsOpen(true)}
+            className="px-3 py-1 bg-purple-100 text-purple-600 rounded text-sm font-medium hover:bg-purple-200 transition-colors"
+          >
+            Edit Tags
+          </button>
+          <button
             onClick={handleDelete}
             className="px-3 py-1 bg-red-100 text-red-600 rounded text-sm font-medium hover:bg-red-200 transition-colors"
           >
@@ -112,6 +121,8 @@ export default function DocumentCard({ document: doc }: { document: Document }) 
           </button>
         </div>
       </div>
+
+      <EditTagsModal document={doc} isOpen={isEditTagsOpen} onClose={() => setIsEditTagsOpen(false)} />
     </div>
   )
 }
